@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>TAC Risk Gate: prototype under paper validation</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the status</a>
+
+<header class="wrap">
+  <h1>TAC Risk Gate</h1>
+  <p class="subtitle">Prototype risk gate for TACUSDT perpetual futures, under paper validation</p>
+</header>
+
+<div class="bannerbar">
+  <p class="banner" role="note">Prototype under paper validation. Not a validated gate. Not financial advice. It does not predict price. No real money is involved.</p>
+</div>
+
+<main id="main" class="wrap">
+
+  <p id="snapshot" class="snapshot" aria-live="polite">Loading the latest snapshot.</p>
+  <p id="stale" class="warn" hidden>This is a snapshot, not a live feed. It is older than 60 minutes.</p>
+  <p id="nodata" class="nodata" hidden>No data yet. The status file is missing or empty. Nothing is shown until the paper-trading log has been exported.</p>
+
+  <section aria-labelledby="h-status">
+    <h2 id="h-status">Current state of the two frozen gates</h2>
+    <p class="note">Clear means no rule fired. It does not mean safe. The two gates are evaluated separately and are never combined.</p>
+    <div class="cards">
+      <article class="card" id="card-R1" aria-labelledby="t-R1">
+        <h3 id="t-R1">R1 volatility</h3>
+        <p class="sub">Long and short, same state</p>
+        <p class="state" data-field="state">-</p>
+        <p class="reason" data-field="reason"></p>
+        <div class="gauge" data-field="gauge"></div>
+        <p class="values" data-field="values"></p>
+        <p class="foot">Clear means no rule fired. It does not mean safe.</p>
+      </article>
+      <article class="card" id="card-R4_long" aria-labelledby="t-R4L">
+        <h3 id="t-R4L">R4 cascade, long</h3>
+        <p class="sub">Big 1-hour fall</p>
+        <p class="state" data-field="state">-</p>
+        <p class="reason" data-field="reason"></p>
+        <div class="gauge" data-field="gauge"></div>
+        <p class="values" data-field="values"></p>
+        <p class="foot">Clear means no rule fired. It does not mean safe.</p>
+      </article>
+      <article class="card" id="card-R4_short" aria-labelledby="t-R4S">
+        <h3 id="t-R4S">R4 cascade, short</h3>
+        <p class="sub">Big 1-hour rise</p>
+        <p class="state" data-field="state">-</p>
+        <p class="reason" data-field="reason"></p>
+        <div class="gauge" data-field="gauge"></div>
+        <p class="values" data-field="values"></p>
+        <p class="foot">Clear means no rule fired. It does not mean safe.</p>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-progress">
+    <h2 id="h-progress">Paper progress</h2>
+    <dl class="facts">
+      <div><dt>Paper start (UTC)</dt><dd data-field="paper_start">-</dd></div>
+      <div><dt>Days elapsed</dt><dd data-field="days">-</dd></div>
+      <div><dt>Earliest end (UTC)</dt><dd data-field="earliest_end">-</dd></div>
+      <div><dt>Rows logged</dt><dd data-field="rows">-</dd></div>
+      <div><dt>Data completeness</dt><dd data-field="complete">-</dd></div>
+      <div><dt>Last decision time (UTC)</dt><dd data-field="last_decision">-</dd></div>
+    </dl>
+    <div class="progress" data-field="progress"></div>
+  </section>
+
+  <section aria-labelledby="h-timeline">
+    <h2 id="h-timeline">Timeline, worst state in each hour</h2>
+    <p class="note">One bar per hour across the planned paper period. Grey means no row was logged in that hour or the period has not reached it yet.</p>
+    <ul class="legend" aria-label="Legend">
+      <li><span class="sw s0"></span>Clear</li>
+      <li><span class="sw s1"></span>Caution</li>
+      <li><span class="sw s2"></span>Stay out</li>
+      <li><span class="sw sn"></span>No row</li>
+    </ul>
+    <p class="note">The state is also shown by the height of the bar: low = clear, medium = caution, tall = stay out. A grey full-height block means no row.</p>
+    <div id="timelines"></div>
+  </section>
+
+  <section aria-labelledby="h-shares">
+    <h2 id="h-shares">Share of time in each state</h2>
+    <div class="tablewrap">
+    <table>
+      <caption class="sr">Share of logged decision times in caution and in stay out, per gate and side</caption>
+      <thead><tr><th scope="col">Gate and side</th><th scope="col">Window</th><th scope="col">Caution</th><th scope="col">Stay out</th><th scope="col">Kill rule: stay out above 50 percent</th></tr></thead>
+      <tbody id="shares-body"></tbody>
+    </table>
+    </div>
+    <p class="note">A 24-hour or 7-day share is shown only when the paper period spans the window and almost all of its rows are logged; otherwise it reads "not enough rows".</p>
+  </section>
+
+  <section aria-labelledby="h-rules">
+    <h2 id="h-rules">Pre-registered rules for judging paper trading</h2>
+    <p class="note">Source: docs/paper_success_criteria.md. Decided by the user on 2026-12-12, before any paper-trading result was read. The numbers were fixed in advance and may not be changed after results are read.</p>
+    <p>Each gate and each side is judged separately, with no pooling and no combined gate.</p>
+    <ul>
+      <li><strong>FAIL</strong> if any of these holds: the share of time in stay out is above 50 percent; the logged rows are below 95 percent of the expected rows; data completeness is below 95 percent.</li>
+      <li><strong>INCONCLUSIVE</strong> for a side with fewer than 4 same-side episodes: extend the paper period and make no claim.</li>
+      <li><strong>TOO RESTRICTIVE</strong> if the share of time in stay out is above 15 percent: not useful as a gate. Any change is a new logged version, never an edit of v0.</li>
+      <li><strong>CONSISTENT WITH USEFULNESS, NOT PROVEN</strong> for a side with 4 or more episodes: at least 75 percent of the episodes had stay out at or before the event time within the 1 hour lead window, and the stay-out share is at most 15 percent.</li>
+      <li>Even then the gate is <strong>not validated</strong>. It only allows considering a later stage with tiny size and no leverage, and only after the owner has read the Binance TACUSDT contract specification and resolved the legality and tax of crypto futures in India.</li>
+    </ul>
+    <p>Eight weeks give few episodes. This test is descriptive and makes no significance claim.</p>
+  </section>
+
+  <section aria-labelledby="h-risks">
+    <h2 id="h-risks">Risks and limits</h2>
+    <ul>
+      <li>The gate is not shown to beat random. On the development data the primary view has 3 long and 13 short independent clusters (7-day chaining), and no baseline separates from the random anchor.</li>
+      <li>The holdout is unspent, and the price history was studied. It holds only 4 long and 5 short episodes, so it cannot give a verdict. It is frozen against fitting but not unseen.</li>
+      <li>Paper trading is the only out-of-sample test. It needs at least 8 weeks, and a period with no risk episode shows false alarms only and must be extended.</li>
+      <li>The cut-offs come mostly from before the 2026-07-15 token cliff. The share of time in stay out may differ in paper trading from what development showed.</li>
+      <li>Leverage can liquidate a position. The label uses last-price klines as a proxy; whether the exchange liquidates on mark or last price for TACUSDT is not verified.</li>
+      <li>No real money before paper trading ends. The owner must also read the Binance TACUSDT contract specification first.</li>
+      <li>Legality and tax of crypto futures in India are the owner's open item. They are not researched here.</li>
+      <li>Not financial advice. Nothing here is a recommendation to buy, sell or hold anything.</li>
+    </ul>
+    <p class="notice"><strong>What this page is not:</strong> not a signal, not a prediction, not trading advice.</p>
+  </section>
+
+</main>
+
+<footer class="wrap foot-page">
+  <p>Frozen spec SHA-256: <span class="mono" data-field="spec_hash">-</span></p>
+  <p>Project version: git tag v0.1</p>
+  <p>Snapshot generated (UTC): <span data-field="generated">-</span></p>
+  <p>Prototype under paper validation. Anyone with the link can see this page. It contains no secrets.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+{
+  "spec_version": "v0",
+  "created_utc": "2026-12-12",
+  "fixed_by_user_on": "2026-12-12 (proposed by Claude, approved by the user)",
+  "description": "Two separate gates for paper trading, evaluated separately, never combined. State 0 = clear, 1 = caution, 2 = stay out; a NaN feature gives 0.",
+  "state_rule": {
+    "high_tail": "2 if x >= stay_out_cutoff, else 1 if x >= caution_cutoff, else 0",
+    "low_tail": "2 if x <= stay_out_cutoff, else 1 if x <= caution_cutoff, else 0",
+    "percentiles": {
+      "high_tail": {
+        "stay_out": 95,
+        "caution": 90
+      },
+      "low_tail": {
+        "stay_out": 5,
+        "caution": 10
+      },
+      "method": "numpy.percentile (linear interpolation) over the development rows with a finite feature"
+    }
+  },
+  "combined_gate": false,
+  "rules": {
+    "R1_realized_volatility": {
+      "sides": {
+        "long": {
+          "feature": "rv_1h",
+          "tail": "high",
+          "caution_cutoff": 0.003817624588755898,
+          "stay_out_cutoff": 0.005183718765719159,
+          "n_rows": 109590
+        },
+        "short": {
+          "feature": "rv_1h",
+          "tail": "high",
+          "caution_cutoff": 0.003817624588755898,
+          "stay_out_cutoff": 0.005183718765719159,
+          "n_rows": 109590
+        }
+      }
+    },
+    "R4_price_cascade": {
+      "sides": {
+        "long": {
+          "feature": "drawdown_1h",
+          "tail": "low",
+          "caution_cutoff": -0.026760563380281654,
+          "stay_out_cutoff": -0.03792275000560674,
+          "n_rows": 109591
+        },
+        "short": {
+          "feature": "runup_1h",
+          "tail": "high",
+          "caution_cutoff": 0.02766476810414975,
+          "stay_out_cutoff": 0.0402945908326755,
+          "n_rows": 109591
+        }
+      }
+    }
+  },
+  "not_used": {
+    "R2_funding_extreme": "ties at the funding floor value make its stay-out share depend on the tie, not on the percentile",
+    "R3_exchange_gap": "depends on the open zero-volume Bybit issue (17.5 percent of Bybit 1m candles have zero volume)"
+  },
+  "development_data": {
+    "source": "data/raw/binance_TACUSDT_1m.csv (Binance last-price 1m klines), cut before 2026-08-01 00:00 UTC; features from tacgate.phase2.features_klines.build_features",
+    "decision_time_first_utc": "2025-07-15 11:30:00",
+    "decision_time_last_utc": "2026-07-31 00:00:00",
+    "decision_time_last_ms": 1785456000000,
+    "decision_times_up_to_utc": "2026-07-31 00:00:00",
+    "nan_rows_dropped": true
+  },
+  "described_for": {
+    "horizon_h": 24,
+    "threshold": 0.3,
+    "lead_window_min": 60,
+    "decision_grid_min": 5
+  },
+  "paper_trading_kill_criteria": {
+    "min_weeks": 8,
+    "stop_if_stay_out_share_above": 0.5,
+    "no_risk_episode_period_must_be_extended": true,
+    "no_real_money_before": [
+      "the paper trading period has ended",
+      "the user has resolved the legality and tax treatment of crypto futures in India",
+      "the user has read the Binance TACUSDT contract specification"
+    ]
+  }
+}

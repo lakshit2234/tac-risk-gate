@@ -153,14 +153,14 @@ Copied from the documents; none is resolved here.
 ## 12. What would count as success and failure at the end of paper trading
 
 - **Failure is pre-registered.** The paper period fails if the stay-out share goes above 50 percent, or if the project is stopped under the kill rules of section 10 [docs/frozen_gate_v0.md]. A period with no risk episode is neither success nor failure: it must be extended [docs/frozen_gate_v0.md].
-- **No numeric success threshold has been pre-registered.** The documents list the metrics to report (section 10) but no capture or false-alarm level that would count as a pass. **OPEN (proposal, not decided):** the owner declares such a threshold in writing before looking at paper results, and states in advance how it applies when the number of independent clusters is small.
+- **The success criteria are pre-registered** in `docs/paper_success_criteria.md` (decided by the user on 2026-12-12, before any paper-trading result was read; the commit time is the pre-registration time).
 - **Honest limit:** with so few independent episodes, even the paper result may be unable to show that a gate works [docs/gate2_verdict.md, docs/phase2_plan.md]. The most the end of paper trading can say is what the two frozen gates did, with their intervals.
 
 ## 13. Next steps
 
 - Keep the live runner and the forward recorder running; check the stay-out share after the first week [docs/frozen_gate_v0.md, docs/live_runner.md].
 - Split the `status` shares by `data_complete` [docs/live_runner.md].
-- Declare a success threshold in writing before the paper results are read (section 12).
+- Apply the pre-registered criteria of `docs/paper_success_criteria.md` at the end of the paper period, and do not change them after results are read.
 - Resolve the owner's non-code items (India legality and tax, the contract specification) before any real money [docs/frozen_gate_v0.md].
 - Diagnose the DeFiLlama price refresh failure and regenerate the recorder quality report [docs/experiment_log.md, docs/gate1_summary.md].
 - Gate 4 is not started.

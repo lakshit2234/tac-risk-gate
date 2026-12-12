@@ -26,6 +26,8 @@ A risk gate for **TACUSDT perpetual futures** (TAC Protocol). At each 5-minute d
 | Gate 3: paper trading | **Running since 2026-12-12 09:30 UTC** (`docs/frozen_gate_v0.md`, `docs/live_runner.md`). Two frozen gates, R1 and R4, evaluated separately. |
 | Gate 4 | **Not started.** |
 
+The criteria that will judge paper trading were fixed before any result was read: `docs/paper_success_criteria.md`.
+
 ## How it works, in five lines
 
 1. **Data:** public Binance (and Bybit) TACUSDT klines and funding, plus a forward recorder for data Binance keeps for only about 30 days. Read-only, no API key.

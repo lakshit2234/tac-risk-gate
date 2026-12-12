@@ -288,3 +288,5 @@ Decisions added to docs/frozen_gate_v0.md on 2026-12-12: false alarm = a stay-ou
 Known limitation noted for the live runner (2026-12-12): `status` shares include rows with data_complete=false (state 0), which can bias the kill-rule check slightly low; a split by data_complete is a known follow-up. No code changed.
 
 README.md and docs/final_report.md written on 2026-12-12 (docs only; no code, no new trials). The README setup section was checked against pyproject.toml and requirements.txt: pytest resolves `tacgate` through `pythonpath = ["src"]`; the repo documents no install step for `python -m tacgate...`.
+
+Paper-trading success criteria fixed by the user on 2026-12-12, before any paper result was read: `docs/paper_success_criteria.md` (FAIL, INCONCLUSIVE, TOO RESTRICTIVE, CONSISTENT WITH USEFULNESS NOT PROVEN; 50, 95, 15, 4 and 75 percent). Docs only; config and hash unchanged.

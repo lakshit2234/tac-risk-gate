@@ -32,6 +32,7 @@ from tacgate.phase2 import walkforward as wf
 HOUR_MS = 3_600_000
 MIN_MS = 60_000
 CLUSTER_GAP_MS = 24 * HOUR_MS  # FIXED: chained start-to-start gap that keeps episodes in one cluster (inclusive)
+CLUSTER_GAP_7D_MS = 7 * 24 * HOUR_MS  # FIXED 2026-12-12: the 7 day SENSITIVITY setting of the same function; reported only, never selects or ranks
 ALARM_LOOKBACK_MS = 24 * HOUR_MS  # FIXED: the alarm spell is looked at no further back than this before the event time
 REMAINING_HORIZON_MIN = 24 * 60  # FIXED: the remaining (and whole) move is measured over the next 24 hours
 MIN_CLUSTERS = 4  # FIXED: fewer clusters than this prints TOO FEW
@@ -43,12 +44,12 @@ LABELS = {**rb.LABELS}
 
 # ---------------------------------------------------------------- clusters ---
 
-def cluster_groups(eps: list[wf.Episode]) -> list[list[int]]:
-    """Indexes into `eps` (sorted by start) grouped into clusters: chained, a gap of at most 24 hours between consecutive starts keeps the cluster."""
+def cluster_groups(eps: list[wf.Episode], gap_ms: int = CLUSTER_GAP_MS) -> list[list[int]]:
+    """Indexes into `eps` (sorted by start) grouped into clusters: chained, a gap of at most gap_ms (default 24 hours) between consecutive starts keeps the cluster."""
     order = sorted(range(len(eps)), key=lambda i: eps[i].start_ms)
     groups: list[list[int]] = []
     for i in order:
-        if groups and eps[i].start_ms - eps[groups[-1][-1]].start_ms <= CLUSTER_GAP_MS:
+        if groups and eps[i].start_ms - eps[groups[-1][-1]].start_ms <= gap_ms:
             groups[-1].append(i)
         else:
             groups.append([i])
@@ -116,9 +117,9 @@ def _stats(x) -> dict:
     return {"n": int(len(v)), "median": float(np.median(v)) if len(v) else None, "min": float(v.min()) if len(v) else None, "max": float(v.max()) if len(v) else None}
 
 
-def summarize(T: np.ndarray, alarm: np.ndarray, eps: list[wf.Episode], m, side: str) -> dict:
+def summarize(T: np.ndarray, alarm: np.ndarray, eps: list[wf.Episode], m, side: str, gap_ms: int = CLUSTER_GAP_MS) -> dict:
     """Episodes, clusters, all-episode capture, cluster-aware capture and the move numbers, for one gate, one side and one view."""
-    groups = cluster_groups(eps)
+    groups = cluster_groups(eps, gap_ms)
     flags = episode_flags(T, alarm, eps)
     first_flags = np.array([flags[g[0]] for g in groups], bool)
     n_c, k_c = len(groups), int(first_flags.sum())
@@ -173,7 +174,8 @@ def rebuild(data_dir: Path) -> tuple[wf.Dataset, dict]:
     return ds, {"blocks": blocks, "rules": rules, "gates": gates}
 
 
-def run(data_dir: Path, report: Path, results_dir: Path = wf.RESULTS_DIR) -> int:
+def verify(data_dir: Path, results_dir: Path = wf.RESULTS_DIR):
+    """Re-run and compare every existing metric of T0001 to T0007 with the saved number. Returns (ok, saved, ds, rb_, eps, n_compared)."""
     saved = {t: json.loads((Path(results_dir) / f"{t}.json").read_text(encoding="utf-8")) for t in TRIAL_IDS}
     ds, rb_ = rebuild(data_dir)
     blocks, gates, rules = rb_["blocks"], rb_["gates"], rb_["rules"]
@@ -192,8 +194,16 @@ def run(data_dir: Path, report: Path, results_dir: Path = wf.RESULTS_DIR) -> int
         print(f"STOP: the re-run differs from the saved results in {len(problems)} value(s) (of {total:,} compared):")
         for p in problems[:30]:
             print("  ", p)
-        return 1
+        return False, saved, ds, rb_, eps, total
     print(f"The re-run reproduces every saved number exactly: {total:,} values compared in {len(saved)} trials.")
+    return True, saved, ds, rb_, eps, total
+
+
+def run(data_dir: Path, report: Path, results_dir: Path = wf.RESULTS_DIR) -> int:
+    ok, saved, ds, rb_, eps, total = verify(data_dir, results_dir)
+    if not ok:
+        return 1
+    gates = rb_["gates"]
     out = {}
     for tid, s in saved.items():
         g = gates[s["rule"]]

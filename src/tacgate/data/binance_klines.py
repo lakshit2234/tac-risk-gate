@@ -100,9 +100,15 @@ def get_with_retry(
                     f"requests after rate limiting. Stop and wait; do not retry.{detail}"
                 )
             if resp.status_code not in RETRY_STATUS:
-                resp.raise_for_status()
+                try:
+                    resp.raise_for_status()
+                except requests.HTTPError as exc:
+                    if getattr(exc, "response", None) is None:
+                        exc.response = resp  # keep the response so the caller can read the body Binance sent
+                    raise
                 raise RuntimeError(f"Unexpected HTTP {resp.status_code}")
-            last_err = RuntimeError(f"HTTP {resp.status_code}")
+            body = str(getattr(resp, "text", "") or "")[:500]
+            last_err = RuntimeError(f"HTTP {resp.status_code}" + (f": {body}" if body else ""))
             retry_after = resp.headers.get("Retry-After")
             if retry_after:
                 try:

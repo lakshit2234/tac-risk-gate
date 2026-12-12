@@ -26,7 +26,8 @@ from tacgate.data.binance_klines import now_ms
 from tacgate.data.quality_klines import ms_to_utc
 from tacgate.data.recorder import DATASETS, PERIOD_MS, SNAPSHOT_COLUMNS, Dataset, snapshot_path
 
-DEFAULT_DIR = Path("data/raw")
+# Anchored to the repository root (src/tacgate/data/<file> -> three levels up), so it does not depend on the working directory.
+DEFAULT_DIR = Path(__file__).resolve().parents[3] / "data" / "raw"
 DEFAULT_REPORT = Path("docs/quality_recorder_report.md")
 BACKFILL_LAG_MS = 15 * 60_000  # fetched_at_ms - timestamp above this = BACKFILLED, else LIVE
 SNAPSHOT_SPACING_MS = 300_000

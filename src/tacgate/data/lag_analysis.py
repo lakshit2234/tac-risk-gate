@@ -33,7 +33,8 @@ from tacgate.data.recorder import CYCLE_OFFSET_MS, DATASETS, PERIOD_MS, Dataset
 
 # 2026-11-19 16:00:00 UTC: the restart that put the 45 s offset in force.
 DEFAULT_SINCE_MS = 1_795_104_000_000
-DEFAULT_DIR = Path("data/raw")
+# Anchored to the repository root (src/tacgate/data/<file> -> three levels up), so it does not depend on the working directory.
+DEFAULT_DIR = Path(__file__).resolve().parents[3] / "data" / "raw"
 DEFAULT_REPORT = Path("docs/lag_analysis_report.md")
 
 BACKFILL_LAG_MS = 15 * 60_000  # lag above this = backfilled, skipped

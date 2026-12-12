@@ -43,6 +43,10 @@ PERIOD_MS = 300_000
 HIST_LIMIT = 500  # documented maximum for the /futures/data endpoints (the live API accepts more; not relied on)
 RETENTION_DAYS = 30  # docs: "latest 30 days" / "latest 1 month"; live API rejects startTime older than ~31 days
 RETENTION_MS = RETENTION_DAYS * 86_400_000
+# A startTime exactly at (or a few seconds past) the 30 day edge is rejected with HTTP 400, so never ask for it:
+# start at least this far inside the window.
+WINDOW_SAFETY_MARGIN_MS = 2 * 3_600_000
+LIMITED_PATH_PREFIX = "/futures/data/"  # the endpoints that keep only the latest 30 days
 REQUEST_SLEEP = 0.3
 # Run each cycle this long after the 5-minute boundary. Binance does NOT publish the history row labelled at a
 # boundary immediately: in the 2026-11-18 backfill the open-interest row labelled 17:25:00 was present at 17:25:21
@@ -55,7 +59,8 @@ MAX_CONSECUTIVE_FAILURES = 10
 DEPTH_LIMIT = 100
 DEPTH_BANDS_PCT = (0.5, 1.0, 2.0)
 SLIPPAGE_NOTIONALS = (1000, 5000)
-DEFAULT_DIR = Path("data/raw")
+# Anchored to the repository root (src/tacgate/data/<file> -> three levels up), so it does not depend on the working directory.
+DEFAULT_DIR = Path(__file__).resolve().parents[3] / "data" / "raw"
 
 log = logging.getLogger(__name__)
 
@@ -181,15 +186,30 @@ def _to_row(ds: Dataset, rec: dict, fetched_at_ms: int) -> list:
     return [rec[f] for f in ds.fields] + [fetched_at_ms]
 
 
+def window_start_ms(now: int) -> int:
+    """Earliest startTime we ask the 30 day endpoints for: now - 30 days + safety margin, rounded UP to a period."""
+    start = now - RETENTION_MS + WINDOW_SAFETY_MARGIN_MS
+    return start + (-start) % PERIOD_MS
+
+
 def backfill_dataset(data_dir: Path, ds: Dataset, session, sleep=time.sleep, clock=now_ms) -> int:
     """Fetch everything Binance still holds for ds, appending after the last saved timestamp."""
     path = ds.csv_path(data_dir)
     repair_csv(path, ds.columns)
     last = last_saved_open_time(path, ds.columns, ds.ts_index)
     now = clock()
-    start = now - RETENTION_MS
-    start -= start % PERIOD_MS
-    cursor = start if last is None else max(start, last + PERIOD_MS)
+    floor = window_start_ms(now) if ds.path.startswith(LIMITED_PATH_PREFIX) else 0
+    if last is None:
+        log.warning("%s: no saved rows in %s, starting at the window start %s", ds.name, Path(path).resolve(), utc_str(floor))
+        cursor = floor
+    else:
+        cursor = max(floor, last + PERIOD_MS)
+        if last + PERIOD_MS < floor:
+            # Binance no longer holds these periods: a permanent hole. Log it, never fill it, carry on.
+            msg = (f"{ds.name}: permanent gap, periods {utc_str(last + PERIOD_MS)} to {utc_str(floor - PERIOD_MS)} "
+                   f"are older than Binance's {RETENTION_DAYS} day window and cannot be fetched (last saved {utc_str(last)})")
+            log.warning(msg)
+            log_event(data_dir, "GAP", "backfill: " + msg, clock)
     last_written = last if last is not None else -1
     written = 0
     while cursor <= now:
@@ -208,9 +228,33 @@ def backfill_dataset(data_dir: Path, ds: Dataset, session, sleep=time.sleep, clo
     return written
 
 
-def backfill(data_dir: Path = DEFAULT_DIR, session=None, sleep=time.sleep, clock=now_ms) -> dict[str, int]:
+def describe_failure(name: str, exc: Exception) -> str:
+    """Dataset name, HTTP status code and the response body text (never discarded) for one failed dataset."""
+    resp = getattr(exc, "response", None)
+    status = getattr(resp, "status_code", None)
+    body = str(getattr(resp, "text", "") or "")[:1000]
+    text = f"{name}: {type(exc).__name__}: {exc}"
+    if status is not None:
+        text += f" | status={status} body={body!r}"
+    return text
+
+
+def backfill(data_dir: Path = DEFAULT_DIR, session=None, sleep=time.sleep, clock=now_ms) -> dict[str, int | None]:
+    """Backfill every dataset. One dataset failing is logged and does not stop the others; its count is None.
+    An IP ban (418) still stops everything."""
     session = session or requests.Session()
-    return {ds.name: backfill_dataset(data_dir, ds, session, sleep, clock) for ds in DATASETS}
+    counts: dict[str, int | None] = {}
+    for ds in DATASETS:
+        try:
+            counts[ds.name] = backfill_dataset(data_dir, ds, session, sleep, clock)
+        except IPBannedError:
+            raise
+        except Exception as exc:
+            msg = describe_failure(ds.name, exc)
+            log.error("backfill failed, carrying on: %s", msg)
+            log_event(data_dir, "ERROR", "backfill: " + msg, clock)
+            counts[ds.name] = None
+    return counts
 
 
 # ---------------------------------------------------------------- snapshot ---
@@ -427,8 +471,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "backfill":
         counts = backfill(Path(args.data_dir))
         for name, n in counts.items():
-            print(f"{name}: {n} new rows")
-        return 0
+            print(f"{name}: FAILED (see recorder_errors.log)" if n is None else f"{name}: {n} new rows")
+        return 1 if any(n is None for n in counts.values()) else 0
 
     stop = threading.Event()
     def on_sigint(*_):

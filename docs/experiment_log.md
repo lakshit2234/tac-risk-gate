@@ -290,3 +290,5 @@ Known limitation noted for the live runner (2026-12-12): `status` shares include
 README.md and docs/final_report.md written on 2026-12-12 (docs only; no code, no new trials). The README setup section was checked against pyproject.toml and requirements.txt: pytest resolves `tacgate` through `pythonpath = ["src"]`; the repo documents no install step for `python -m tacgate...`.
 
 Paper-trading success criteria fixed by the user on 2026-12-12, before any paper result was read: `docs/paper_success_criteria.md` (FAIL, INCONCLUSIVE, TOO RESTRICTIVE, CONSISTENT WITH USEFULNESS NOT PROVEN; 50, 95, 15, 4 and 75 percent). Docs only; config and hash unchanged.
+
+Static web dashboard built on 2026-12-12 (`site/`, `src/tacgate/gate/export_site.py`, `tests/test_export_site.py`, `docs/web_dashboard.md`): the exporter writes a whitelisted `site/data/status.json` from the paper log (read only; refuses on a spec hash mismatch); the page shows states, shares, progress and the pre-registered rules, with no external requests and no claims. Generated data is git-ignored. No rule, spec, runner or log code changed; no new trials; the page was not opened in a browser.

@@ -230,3 +230,7 @@ data/processed/*
 
 # Paper-trading state logs (data/paper/): never committed
 data/paper/
+
+# Dashboard: the site folder is tracked, but the generated data is never committed
+!/site/
+/site/data/

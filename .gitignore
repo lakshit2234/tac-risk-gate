@@ -227,3 +227,6 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+
+# Paper-trading state logs (data/paper/): never committed
+data/paper/

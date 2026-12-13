@@ -250,14 +250,15 @@ def test_app_js_is_safe():
     js = read("app.js")
     for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "eval(", "document.write", "new Function", "setAttribute(\"style\"", "XMLHttpRequest", "WebSocket", "sendBeacon", "import("):
         assert bad not in js, bad
-    assert re.findall(r"fetch\(([^,)]*)", js) == ['"data/status.json"']  # the only request
+    assert re.findall(r"fetch\(([^,)]*)", js) == ["url"]  # one helper, called only with DATA_URL and LOCAL_URL
+    assert re.findall(r"fetchJson\(([A-Z_]+)\)", js) == ["DATA_URL", "LOCAL_URL"]
     assert "textContent" in js
 
 
 def test_headers_file_has_csp_noindex_and_the_rest():
     h = read("_headers")
     assert "X-Robots-Tag: noindex, nofollow" in h
-    assert "Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'" in h
+    assert "Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com" in h
     assert "X-Content-Type-Options: nosniff" in h and "Referrer-Policy: no-referrer" in h
 
 

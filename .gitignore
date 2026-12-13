@@ -234,3 +234,7 @@ data/paper/
 # Dashboard: the site folder is tracked, but the generated data is never committed
 !/site/
 /site/data/
+
+# Deploy zips must be made outside the site folder; never track one inside it
+/site/*.zip
+/site/**/*.zip

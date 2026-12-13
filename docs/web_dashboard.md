@@ -42,12 +42,12 @@ Then open `http://localhost:8000` in a browser. Stop the server with Ctrl+C. The
 
 1. Run the exporter (above) so `site\data\status.json` exists.
 2. Sign in to Netlify and choose to add a new site by deploying manually (Netlify also has a "Netlify Drop" page).
-3. Drag the whole `site` folder (the folder itself, with `index.html`, `_headers` and `data\status.json` inside) into the upload box.
+3. If you upload a zip instead, **create the zip outside the `site` folder** (for example in `D:\TAC GATE\`), never inside it. A zip inside `site` would be uploaded with the page and be publicly downloadable; `site/*.zip` is git-ignored as a second safety net. Otherwise drag the whole `site` folder (the folder itself, with `index.html`, `_headers` and `data\status.json` inside) into the upload box.
 4. Netlify gives the site a link. Open it and check that the cards and the snapshot age appear. Netlify reads `_headers` automatically.
 
 ## Update
 
-Run the exporter again and drag the `site` folder into the site's deploys page again. **Updating is manual for now.** Automatic updates are a later option; until then the snapshot age on the page tells a visitor how old the data is.
+Deploy the site once (Netlify's free plan allows only about 20 production deploys a month, so do not redeploy for data). After that the page updates itself: it fetches `status.json` from a small public data repo every minute, and the **publisher** on the laptop pushes a fresh `status.json` to that repo every 5 minutes. See `docs/live_publishing.md`. The `data/status.json` that came with the deploy is only a one-time fallback if the remote file cannot be fetched. The snapshot age and the runner age on the page tell a visitor how old the data is.
 
 ## Privacy
 

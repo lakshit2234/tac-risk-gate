@@ -62,7 +62,7 @@ python -m tacgate.data.recorder backfill   # history Binance still holds (about 
 python -m tacgate.data.recorder run        # forward recorder, every 5 minutes
 ```
 
-A static status page and how to preview and deploy it: `docs/web_dashboard.md`.
+A static status page and how to preview and deploy it: `docs/web_dashboard.md`. How the page updates itself (publisher to a small public data repo): `docs/live_publishing.md`.
 
 Details, log columns and limits: `docs/live_runner.md`. Run one runner and one recorder at a time. Do not change `config/frozen_gate_v0.json`: the runner refuses to start if its hash changes.
 
